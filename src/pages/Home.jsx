@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -14,7 +15,6 @@ import {
   Bone,
   HeartPulse,
   Star,
-  Menu,
 } from "lucide-react";
 
 const specialties = [
@@ -44,43 +44,9 @@ const features = [
   },
 ];
 
-export default function Home() {
+export default function Home()  {
   return (
-    <div className="min-h-screen bg-white text-slate-800">
-      {/* Navbar */}
-      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
-              <Heart size={22} fill="currentColor" />
-            </div>
-            <span className="text-xl font-bold tracking-tight text-slate-900">
-              MediCare<span className="text-blue-600">Connect</span>
-            </span>
-          </Link>
-
-          <nav className="hidden items-center gap-8 md:flex">
-            <Link to="/" className="font-medium text-blue-600">Home</Link>
-            <Link to="/doctors" className="text-slate-600 transition hover:text-blue-600">Find Doctors</Link>
-            <Link to="/about" className="text-slate-600 transition hover:text-blue-600">About</Link>
-            <Link to="/contact" className="text-slate-600 transition hover:text-blue-600">Contact</Link>
-          </nav>
-
-          <div className="hidden items-center gap-3 md:flex">
-            <Link to="/login" className="rounded-xl px-4 py-2 font-semibold text-slate-700 transition hover:bg-slate-100">
-              Login
-            </Link>
-            <Link to="/register" className="rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white shadow-sm transition hover:bg-blue-700">
-              Get Started
-            </Link>
-          </div>
-
-          <button className="btn btn-ghost btn-circle md:hidden" aria-label="Open menu">
-            <Menu size={22} />
-          </button>
-        </div>
-      </header>
-
+    <div className="bg-white text-slate-800">
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white to-cyan-50">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 md:py-24 lg:grid-cols-2 lg:px-8">
@@ -107,6 +73,7 @@ export default function Home() {
               >
                 Find a Doctor <ArrowRight size={18} />
               </Link>
+
               <Link
                 to="/about"
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 font-semibold text-slate-700 transition hover:bg-slate-50"
@@ -126,6 +93,7 @@ export default function Home() {
                   </div>
                 ))}
               </div>
+
               <div>
                 <div className="flex items-center gap-1 text-amber-500">
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -146,7 +114,8 @@ export default function Home() {
 
             <div className="relative overflow-hidden rounded-[2rem] border-8 border-white bg-blue-100 shadow-2xl shadow-blue-100">
               <img
-src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=900&q=85"                alt="Healthcare professional"
+                src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=900&q=85"
+                alt="Healthcare professional"
                 className="h-[420px] w-full object-cover"
                 onError={(e) => {
                   e.currentTarget.style.display = "none";
@@ -192,6 +161,7 @@ src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fi
                 className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
               />
             </div>
+
             <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
               <Activity size={20} className="text-blue-500" />
               <select className="w-full bg-transparent text-sm text-slate-600 outline-none">
@@ -203,6 +173,7 @@ src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fi
                 ))}
               </select>
             </div>
+
             <Link
               to="/doctors"
               className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700"
@@ -219,9 +190,11 @@ src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fi
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-blue-600">
             Explore specialties
           </p>
+
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
             Care for every part of you
           </h2>
+
           <p className="mx-auto mt-4 max-w-2xl text-slate-500">
             Browse medical specialties and find the care that fits your needs.
           </p>
@@ -234,10 +207,15 @@ src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fi
               key={name}
               className="group rounded-2xl border border-slate-100 bg-white p-6 text-center shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
             >
-              <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${color} transition group-hover:scale-105`}>
+              <div
+                className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${color} transition group-hover:scale-105`}
+              >
                 <Icon size={25} />
               </div>
-              <h3 className="mt-4 text-sm font-semibold text-slate-700">{name}</h3>
+
+              <h3 className="mt-4 text-sm font-semibold text-slate-700">
+                {name}
+              </h3>
             </Link>
           ))}
         </div>
@@ -251,9 +229,11 @@ src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fi
               <p className="text-sm font-bold uppercase tracking-[0.18em] text-blue-600">
                 Why MediCare Connect
               </p>
+
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
                 Healthcare that puts you first
               </h2>
+
               <p className="mt-5 max-w-lg leading-7 text-slate-600">
                 We make finding quality healthcare easier, so you can focus on
                 what matters most—feeling better.
@@ -265,9 +245,12 @@ src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fi
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
                       <Icon size={23} />
                     </div>
+
                     <div>
                       <h3 className="font-bold text-slate-800">{title}</h3>
-                      <p className="mt-1 text-sm leading-6 text-slate-500">{description}</p>
+                      <p className="mt-1 text-sm leading-6 text-slate-500">
+                        {description}
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -278,11 +261,16 @@ src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fi
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20">
                 <Heart size={32} fill="currentColor" />
               </div>
-              <h3 className="mt-6 text-3xl font-bold">Your wellbeing matters.</h3>
+
+              <h3 className="mt-6 text-3xl font-bold">
+                Your wellbeing matters.
+              </h3>
+
               <p className="mt-4 leading-7 text-blue-50">
                 From finding a specialist to managing your appointments, we're here
                 to make your healthcare journey smoother and more convenient.
               </p>
+
               <Link
                 to="/doctors"
                 className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-blue-700 transition hover:bg-blue-50"
@@ -293,28 +281,6 @@ src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fi
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-100 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white">
-              <Heart size={19} fill="currentColor" />
-            </div>
-            <span className="font-bold text-slate-900">
-              MediCare<span className="text-blue-600">Connect</span>
-            </span>
-          </Link>
-          <p className="text-sm text-slate-500">
-            © {new Date().getFullYear()} MediCare Connect. All rights reserved.
-          </p>
-          <div className="flex gap-5 text-sm text-slate-500">
-            <Link to="/about" className="hover:text-blue-600">About</Link>
-            <Link to="/contact" className="hover:text-blue-600">Contact</Link>
-            <Link to="/login" className="hover:text-blue-600">Login</Link>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }
