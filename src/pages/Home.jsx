@@ -1,5 +1,7 @@
 
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+
 import {
   ArrowRight,
   Search,
@@ -44,7 +46,27 @@ const features = [
   },
 ];
 
-export default function Home()  {
+export default function Home() {
+  const navigate = useNavigate();
+  const [searchText, setSearchText] = useState("");
+  const [selectedSpecialty, setSelectedSpecialty] = useState("");
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+
+    const queryParams = new URLSearchParams();
+
+    if (searchText.trim()) {
+      queryParams.set("search", searchText.trim());
+    }
+
+    if (selectedSpecialty) {
+      queryParams.set("specialty", selectedSpecialty);
+    }
+
+    navigate(`/doctors?${queryParams.toString()}`);
+  };
+
   return (
     <div className="bg-white text-slate-800">
       {/* Hero */}
@@ -58,7 +80,9 @@ export default function Home()  {
 
             <h1 className="max-w-xl text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
               Healthcare made
-              <span className="block text-blue-600"> simple & accessible.</span>
+              <span className="block text-blue-600">
+                simple & accessible.
+              </span>
             </h1>
 
             <p className="mt-6 max-w-lg text-lg leading-8 text-slate-600">
@@ -131,7 +155,9 @@ export default function Home()  {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-slate-800">Easy Booking</p>
-                  <p className="text-xs text-slate-500">Your appointment, simplified</p>
+                  <p className="text-xs text-slate-500">
+                    Your appointment, simplified
+                  </p>
                 </div>
               </div>
             </div>
@@ -143,20 +169,27 @@ export default function Home()  {
                 </div>
                 <div>
                   <p className="font-bold text-slate-800">4.9/5</p>
-                  <p className="text-xs text-slate-500">Patient satisfaction</p>
+                  <p className="text-xs text-slate-500">
+                    Patient satisfaction
+                  </p>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Search box */}
+        {/* Functional Search Box */}
         <div className="mx-auto max-w-5xl px-5 pb-16">
-          <div className="grid gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-xl shadow-blue-100/60 md:grid-cols-[1fr_1fr_auto] md:items-center md:p-5">
+          <form
+            onSubmit={handleSearch}
+            className="grid gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-xl shadow-blue-100/60 md:grid-cols-[1fr_1fr_auto] md:items-center md:p-5"
+          >
             <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
               <Search size={20} className="text-blue-500" />
               <input
                 type="text"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
                 placeholder="Doctor name or specialty"
                 className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
               />
@@ -164,7 +197,11 @@ export default function Home()  {
 
             <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
               <Activity size={20} className="text-blue-500" />
-              <select className="w-full bg-transparent text-sm text-slate-600 outline-none">
+              <select
+                value={selectedSpecialty}
+                onChange={(e) => setSelectedSpecialty(e.target.value)}
+                className="w-full bg-transparent text-sm text-slate-600 outline-none"
+              >
                 <option value="">All specialties</option>
                 {specialties.map((specialty) => (
                   <option key={specialty.name} value={specialty.name}>
@@ -174,13 +211,13 @@ export default function Home()  {
               </select>
             </div>
 
-            <Link
-              to="/doctors"
+            <button
+              type="submit"
               className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700"
             >
               Search Doctors <Search size={17} />
-            </Link>
-          </div>
+            </button>
+          </form>
         </div>
       </section>
 
@@ -203,7 +240,7 @@ export default function Home()  {
         <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {specialties.map(({ name, icon: Icon, color }) => (
             <Link
-              to="/doctors"
+              to={`/doctors?specialty=${encodeURIComponent(name)}`}
               key={name}
               className="group rounded-2xl border border-slate-100 bg-white p-6 text-center shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
             >
