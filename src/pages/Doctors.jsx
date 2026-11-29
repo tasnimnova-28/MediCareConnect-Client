@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import {
   Search,
   SlidersHorizontal,
@@ -10,101 +10,11 @@ import {
   Stethoscope,
 } from "lucide-react";
 
-// These image URLs are already used by images that loaded successfully.
+import { doctors, specialtyOptions } from "../data/doctors";
+
 // Broken images use a working image as a fallback.
 const fallbackImage =
   "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=500&q=80";
-
-const doctors = [
-  {
-    id: 1,
-    name: "Dr. Sarah Ahmed",
-    specialty: "Cardiology",
-    degree: "MBBS, MD (Cardiology)",
-    experience: 12,
-    fee: 1200,
-    rating: 4.9,
-    reviews: 128,
-    location: "Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=500&q=80",
-  },
-  {
-    id: 2,
-    name: "Dr. Arif Rahman",
-    specialty: "Neurology",
-    degree: "MBBS, FCPS (Neurology)",
-    experience: 10,
-    fee: 1000,
-    rating: 4.8,
-    reviews: 96,
-    location: "Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=500&q=80",
-  },
-  {
-    id: 3,
-    name: "Dr. Nusrat Jahan",
-    specialty: "Pediatrics",
-    degree: "MBBS, DCH, FCPS",
-    experience: 8,
-    fee: 800,
-    rating: 4.9,
-    reviews: 154,
-    location: "Barishal",
-    image:
-      "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=500&q=80",
-  },
-  {
-    id: 4,
-    name: "Dr. Mahmud Hasan",
-    specialty: "Orthopedics",
-    degree: "MBBS, MS (Orthopedics)",
-    experience: 15,
-    fee: 1500,
-    rating: 4.7,
-    reviews: 112,
-    location: "Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=500&q=80",
-  },
-  {
-    id: 5,
-    name: "Dr. Farzana Islam",
-    specialty: "Dermatology",
-    degree: "MBBS, FCPS (Dermatology)",
-    experience: 7,
-    fee: 900,
-    rating: 4.8,
-    reviews: 87,
-    location: "Chattogram",
-    image:
-      "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=500&q=80",
-  },
-  {
-    id: 6,
-    name: "Dr. Tanvir Hossain",
-    specialty: "Medicine",
-    degree: "MBBS, FCPS (Medicine)",
-    experience: 11,
-    fee: 1000,
-    rating: 4.6,
-    reviews: 103,
-    location: "Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1622902046580-2b47f47f5471?auto=format&fit=crop&w=500&q=80",
-  },
-];
-
-const specialtyOptions = [
-  "All Specialties",
-  "Cardiology",
-  "Neurology",
-  "Pediatrics",
-  "Orthopedics",
-  "Dermatology",
-  "Medicine",
-];
 
 // Doctor image with automatic fallback
 function DoctorImage({ doctor }) {
@@ -346,12 +256,12 @@ export default function Doctors() {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
-                  >
-                    View Profile
-                  </button>
+                  <Link
+  to={`/doctors/${doctor.id}`}
+  className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+>
+  View Profile
+</Link>
                 </div>
               </div>
             </div>

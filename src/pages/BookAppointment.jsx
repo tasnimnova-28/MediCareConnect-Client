@@ -1,0 +1,289 @@
+
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { User, Stethoscope } from "lucide-react";
+import { doctors } from "../data/doctors";
+
+function BookAppointment() {
+  const [searchParams] = useSearchParams();
+  const doctorId = searchParams.get("doctorId");
+
+  const selectedDoctor = doctors.find(
+    (doctor) => String(doctor.id) === doctorId
+  );
+
+  const [formData, setFormData] = useState({
+    patientName: "",
+    patientEmail: "",
+    patientPhone: "",
+    doctor: selectedDoctor ? String(selectedDoctor.id) : "",
+    date: "",
+    time: "",
+    reason: "",
+  });
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    const doctor = doctors.find(
+      (item) => String(item.id) === formData.doctor
+    );
+
+    if (!doctor) {
+      setMessage("Please select a valid doctor.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+
+    try {
+      const response = await fetch(
+        "http://localhost:5001/api/appointments",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            patientName: formData.patientName,
+            patientEmail: formData.patientEmail,
+            patientPhone: formData.patientPhone,
+            doctorId: String(doctor.id),
+            doctorName: doctor.name,
+            date: formData.date,
+            time: formData.time,
+            reason: formData.reason,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to book appointment.");
+      }
+
+      setMessage("Appointment booked successfully!");
+
+      setFormData({
+        patientName: "",
+        patientEmail: "",
+        patientPhone: "",
+        doctor: "",
+        date: "",
+        time: "",
+        reason: "",
+      });
+    } catch (error) {
+      setMessage(error.message || "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const timeSlots = [
+    "09:00 AM",
+    "10:00 AM",
+    "11:00 AM",
+    "12:00 PM",
+    "02:00 PM",
+    "03:00 PM",
+    "04:00 PM",
+    "05:00 PM",
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 px-4 py-12">
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-8 text-center">
+          <p className="mb-2 font-semibold text-blue-600">
+            MEDICARE CONNECT
+          </p>
+
+          <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">
+            Book Your Appointment
+          </h1>
+
+          <p className="mt-3 text-slate-500">
+            Schedule your visit with a trusted doctor.
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-8">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Patient Information */}
+            <div>
+              <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-900">
+                <User size={20} className="text-blue-600" />
+                Patient Information
+              </h2>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    name="patientName"
+                    value={formData.patientName}
+                    onChange={handleChange}
+                    placeholder="Enter your full name"
+                    className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    name="patientEmail"
+                    value={formData.patientEmail}
+                    onChange={handleChange}
+                    placeholder="Enter your email"
+                    className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    name="patientPhone"
+                    value={formData.patientPhone}
+                    onChange={handleChange}
+                    placeholder="Enter your phone number"
+                    className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Appointment Information */}
+            <div>
+              <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-900">
+                <Stethoscope size={20} className="text-blue-600" />
+                Appointment Information
+              </h2>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">
+                    Select Doctor
+                  </label>
+
+                  <select
+                    name="doctor"
+                    value={formData.doctor}
+                    onChange={handleChange}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-blue-500"
+                    required
+                  >
+                    <option value="">Choose a doctor</option>
+
+                    {doctors.map((doctor) => (
+                      <option key={doctor.id} value={String(doctor.id)}>
+                        {doctor.name} - {doctor.specialty}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">
+                    Appointment Date
+                  </label>
+                  <input
+                    type="date"
+                    name="date"
+                    value={formData.date}
+                    onChange={handleChange}
+                    min={new Date().toISOString().split("T")[0]}
+                    className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Time Slots */}
+              <div className="mt-5">
+                <label className="mb-3 block text-sm font-medium text-slate-700">
+                  Select Appointment Time
+                </label>
+
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {timeSlots.map((slot) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() =>
+                        setFormData({ ...formData, time: slot })
+                      }
+                      className={`rounded-xl border px-3 py-3 text-sm font-medium transition ${
+                        formData.time === slot
+                          ? "border-blue-600 bg-blue-600 text-white"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-blue-400"
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Reason */}
+              <div className="mt-5">
+                <label className="mb-1 block text-sm font-medium text-slate-700">
+                  Reason for Visit
+                </label>
+
+                <textarea
+                  name="reason"
+                  value={formData.reason}
+                  onChange={handleChange}
+                  rows="4"
+                  placeholder="Briefly describe your symptoms or reason for consultation..."
+                  className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
+                />
+              </div>
+            </div>
+
+            {message && (
+              <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-700">
+                {message}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={!formData.time || loading}
+              className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+            >
+              {loading ? "Booking..." : "Confirm Appointment"}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default BookAppointment;
