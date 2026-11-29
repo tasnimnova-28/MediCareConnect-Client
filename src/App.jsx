@@ -6,7 +6,9 @@ import DoctorProfile from "./pages/DoctorProfile";
 import MainLayout from "./layouts/MainLayout";
 import BookAppointment from "./pages/BookAppointment";
 import Register from "./pages/Register";
+import Login from "./pages/Login";
 import { AuthProvider } from "./contexts/AuthContext";
+
 
 function App() {
   return (
@@ -18,6 +20,7 @@ function App() {
           <Route path="/doctors/:id" element={<DoctorProfile />} />
           <Route path="/book-appointment" element={<BookAppointment />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
         </Routes>
       </MainLayout>
     </AuthProvider>

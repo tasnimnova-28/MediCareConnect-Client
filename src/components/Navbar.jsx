@@ -1,9 +1,18 @@
+
 import { Link } from "react-router-dom";
-import { Menu, X, HeartPulse, UserRound } from "lucide-react";
+import {
+  Menu,
+  X,
+  HeartPulse,
+  UserRound,
+  LogOut,
+} from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "../contexts/AuthContext";
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user, logout, loading } = useAuth();
 
   const navLinks = [
     { name: "Home", path: "/" },
@@ -11,6 +20,15 @@ const Navbar = () => {
     { name: "About", path: "/about" },
     { name: "Contact", path: "/contact" },
   ];
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      setMenuOpen(false);
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 bg-base-100/95 backdrop-blur-md border-b border-base-300">
@@ -44,13 +62,45 @@ const Navbar = () => {
         </div>
 
         {/* Desktop buttons */}
-        <div className="navbar-end hidden lg:flex gap-2">
-          <Link to="/login" className="btn btn-ghost">
-            Login
-          </Link>
-          <Link to="/register" className="btn btn-primary rounded-xl">
-            Get Started
-          </Link>
+        <div className="navbar-end hidden lg:flex gap-2 items-center">
+          {!loading && user ? (
+            <>
+              <div className="flex items-center gap-2 px-3">
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt="Profile"
+                    className="w-9 h-9 rounded-full object-cover"
+                  />
+                ) : (
+                  <UserRound size={20} className="text-primary" />
+                )}
+
+                <span className="font-medium text-sm">
+                  {user.displayName || user.email}
+                </span>
+              </div>
+
+              <button
+                onClick={handleLogout}
+                className="btn btn-ghost rounded-xl"
+              >
+                <LogOut size={18} />
+                Logout
+              </button>
+            </>
+          ) : (
+            !loading && (
+              <>
+                <Link to="/login" className="btn btn-ghost">
+                  Login
+                </Link>
+                <Link to="/register" className="btn btn-primary rounded-xl">
+                  Get Started
+                </Link>
+              </>
+            )
+          )}
         </div>
 
         {/* Mobile menu button */}
@@ -80,24 +130,61 @@ const Navbar = () => {
                 </Link>
               </li>
             ))}
-            <li className="pt-2">
-              <Link
-                to="/login"
-                onClick={() => setMenuOpen(false)}
-                className="btn btn-outline w-full"
-              >
-                <UserRound size={18} /> Login
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/register"
-                onClick={() => setMenuOpen(false)}
-                className="btn btn-primary w-full"
-              >
-                Get Started
-              </Link>
-            </li>
+
+            {!loading && user ? (
+              <>
+                <li className="flex items-center gap-3 p-3">
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt="Profile"
+                      className="w-9 h-9 rounded-full object-cover"
+                    />
+                  ) : (
+                    <UserRound size={20} className="text-primary" />
+                  )}
+
+                  <span className="font-medium">
+                    {user.displayName || user.email}
+                  </span>
+                </li>
+
+                <li>
+                  <button
+                    onClick={handleLogout}
+                    className="btn btn-ghost w-full justify-start"
+                  >
+                    <LogOut size={18} />
+                    Logout
+                  </button>
+                </li>
+              </>
+            ) : (
+              !loading && (
+                <>
+                  <li className="pt-2">
+                    <Link
+                      to="/login"
+                      onClick={() => setMenuOpen(false)}
+                      className="btn btn-outline w-full"
+                    >
+                      <UserRound size={18} />
+                      Login
+                    </Link>
+                  </li>
+
+                  <li>
+                    <Link
+                      to="/register"
+                      onClick={() => setMenuOpen(false)}
+                      className="btn btn-primary w-full"
+                    >
+                      Get Started
+                    </Link>
+                  </li>
+                </>
+              )
+            )}
           </ul>
         </div>
       )}
