@@ -5,18 +5,22 @@ import Doctors from "./pages/Doctors";
 import DoctorProfile from "./pages/DoctorProfile";
 import MainLayout from "./layouts/MainLayout";
 import BookAppointment from "./pages/BookAppointment";
+import Register from "./pages/Register";
+import { AuthProvider } from "./contexts/AuthContext";
 
 function App() {
   return (
-    <MainLayout>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/doctors" element={<Doctors />} />
-        <Route path="/doctors/:id" element={<DoctorProfile />} />
-                <Route path="/book-appointment" element={<BookAppointment />} />
-
-      </Routes>
-    </MainLayout>
+    <AuthProvider>
+      <MainLayout>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/doctors" element={<Doctors />} />
+          <Route path="/doctors/:id" element={<DoctorProfile />} />
+          <Route path="/book-appointment" element={<BookAppointment />} />
+          <Route path="/register" element={<Register />} />
+        </Routes>
+      </MainLayout>
+    </AuthProvider>
   );
 }
 
