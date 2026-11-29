@@ -64,7 +64,9 @@ export default function Home() {
       queryParams.set("specialty", selectedSpecialty);
     }
 
-    navigate(`/doctors?${queryParams.toString()}`);
+    const queryString = queryParams.toString();
+
+    navigate(queryString ? `/doctors?${queryString}` : "/doctors");
   };
 
   return (
@@ -131,7 +133,7 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Hero image */}
+          {/* Hero Image */}
           <div className="relative mx-auto w-full max-w-lg">
             <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-cyan-200/50 blur-3xl" />
             <div className="absolute -bottom-8 -left-8 h-40 w-40 rounded-full bg-blue-200/60 blur-3xl" />
@@ -148,6 +150,7 @@ export default function Home() {
               <div className="absolute inset-0 bg-gradient-to-t from-blue-950/30 via-transparent to-transparent" />
             </div>
 
+            {/* Appointment Card */}
             <div className="absolute -left-6 bottom-10 rounded-2xl border border-white/70 bg-white/95 p-4 shadow-xl backdrop-blur">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
@@ -162,6 +165,7 @@ export default function Home() {
               </div>
             </div>
 
+            {/* Rating Card */}
             <div className="absolute -right-4 top-10 rounded-2xl border border-white/70 bg-white/95 p-4 shadow-xl backdrop-blur">
               <div className="flex items-center gap-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-100 text-amber-500">
@@ -169,16 +173,14 @@ export default function Home() {
                 </div>
                 <div>
                   <p className="font-bold text-slate-800">4.9/5</p>
-                  <p className="text-xs text-slate-500">
-                    Patient satisfaction
-                  </p>
+                  <p className="text-xs text-slate-500">Patient satisfaction</p>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Functional Search Box */}
+        {/* Doctor Search */}
         <div className="mx-auto max-w-5xl px-5 pb-16">
           <form
             onSubmit={handleSearch}
@@ -258,7 +260,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Why choose us */}
+      {/* Why Choose Us */}
       <section className="bg-slate-50 py-20">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
           <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
