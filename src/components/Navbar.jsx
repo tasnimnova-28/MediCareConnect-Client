@@ -12,13 +12,15 @@ import { useAuth } from "../contexts/AuthContext";
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { user, logout, loading } = useAuth();
+  const { user, logout, loading, role } = useAuth();
 
   const navLinks = [
     { name: "Home", path: "/" },
     { name: "Find Doctors", path: "/doctors" },
-    ...(user
-      ? [{ name: "My Appointments", path: "/my-appointments" }]
+    ...(user && !loading
+      ? role === "doctor"
+        ? [{ name: "Doctor Dashboard", path: "/doctor-dashboard" }]
+        : [{ name: "My Appointments", path: "/my-appointments" }]
       : []),
     { name: "About", path: "/about" },
     { name: "Contact", path: "/contact" },

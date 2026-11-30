@@ -85,7 +85,6 @@ function MyAppointments() {
         throw new Error(data.message || "Failed to cancel appointment.");
       }
 
-      // Update the appointment status on the page
       setAppointments((prevAppointments) =>
         prevAppointments.map((appointment) =>
           appointment._id === appointmentId
@@ -99,6 +98,24 @@ function MyAppointments() {
       setCancelError(err.message || "Something went wrong.");
     } finally {
       setCancellingId(null);
+    }
+  };
+
+  // Get badge color according to appointment status
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case "pending":
+        return "badge-warning";
+      case "confirmed":
+        return "badge-success";
+      case "rejected":
+        return "badge-error";
+      case "cancelled":
+        return "badge-ghost";
+      case "completed":
+        return "badge-info";
+      default:
+        return "badge-neutral";
     }
   };
 
@@ -133,7 +150,6 @@ function MyAppointments() {
           </p>
         </div>
 
-        {/* Cancellation messages */}
         {cancelSuccess && (
           <div className="alert alert-success mb-6">
             <span>{cancelSuccess}</span>
@@ -175,15 +191,9 @@ function MyAppointments() {
                   </div>
 
                   <span
-                    className={`badge badge-lg ${
-                      appointment.status === "confirmed"
-                        ? "badge-success"
-                        : appointment.status === "cancelled"
-                        ? "badge-error"
-                        : appointment.status === "completed"
-                        ? "badge-info"
-                        : "badge-warning"
-                    }`}
+                    className={`badge badge-lg ${getStatusBadge(
+                      appointment.status
+                    )}`}
                   >
                     {appointment.status}
                   </span>
@@ -219,7 +229,6 @@ function MyAppointments() {
                   </div>
                 </div>
 
-                {/* Cancel button for pending appointments */}
                 {appointment.status === "pending" && (
                   <button
                     className="btn btn-error btn-outline btn-sm mt-6"

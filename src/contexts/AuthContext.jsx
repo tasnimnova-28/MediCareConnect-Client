@@ -7,6 +7,7 @@ import {
   signOut,
   onAuthStateChanged,
   updateProfile,
+  getIdTokenResult,
 } from "firebase/auth";
 
 import { auth, googleProvider } from "../firebase";
@@ -15,12 +16,35 @@ const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [role, setRole] = useState("patient");
+  const [doctorId, setDoctorId] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setLoading(false);
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      try {
+        if (currentUser) {
+          // Refresh the token to get the latest Firebase custom claims
+          const tokenResult = await getIdTokenResult(currentUser, true);
+
+          setUser(currentUser);
+          console.log("Logged-in user:", currentUser.email);
+console.log("Firebase claims:", tokenResult.claims);
+          setRole(tokenResult.claims.role || "patient");
+          setDoctorId(tokenResult.claims.doctorId || null);
+        } else {
+          setUser(null);
+          setRole("patient");
+          setDoctorId(null);
+        }
+      } catch (error) {
+        console.error("Error loading user role:", error);
+        setUser(currentUser);
+        setRole("patient");
+        setDoctorId(null);
+      } finally {
+        setLoading(false);
+      }
     });
 
     return () => unsubscribe();
@@ -47,11 +71,16 @@ export function AuthProvider({ children }) {
       password
     );
 
+    await getIdTokenResult(result.user, true);
+
     return result.user;
   };
 
   const googleLogin = async () => {
     const result = await signInWithPopup(auth, googleProvider);
+
+    await getIdTokenResult(result.user, true);
+
     return result.user;
   };
 
@@ -61,6 +90,8 @@ export function AuthProvider({ children }) {
 
   const authInfo = {
     user,
+    role,
+    doctorId,
     loading,
     register,
     login,
