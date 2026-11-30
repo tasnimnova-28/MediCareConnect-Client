@@ -1,6 +1,11 @@
 
-import { createContext, useContext, useEffect, useState } from "react";
 import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -9,7 +14,9 @@ import {
   updateProfile,
   getIdTokenResult,
 } from "firebase/auth";
-
+import {
+  getIdToken
+} from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
 
 const AuthContext = createContext();
@@ -87,6 +94,13 @@ console.log("Firebase claims:", tokenResult.claims);
   const logout = async () => {
     await signOut(auth);
   };
+  const getAdminToken = useCallback(async () => {
+  if (!user) {
+    throw new Error("User is not logged in.");
+  }
+
+  return await getIdToken(user, true);
+}, [user]);
 
   const authInfo = {
     user,
@@ -97,6 +111,7 @@ console.log("Firebase claims:", tokenResult.claims);
     login,
     googleLogin,
     logout,
+    getAdminToken,
   };
 
   return (

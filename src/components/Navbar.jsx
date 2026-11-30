@@ -18,10 +18,12 @@ const Navbar = () => {
     { name: "Home", path: "/" },
     { name: "Find Doctors", path: "/doctors" },
     ...(user && !loading
-      ? role === "doctor"
-        ? [{ name: "Doctor Dashboard", path: "/doctor-dashboard" }]
-        : [{ name: "My Appointments", path: "/my-appointments" }]
-      : []),
+  ? role === "admin"
+    ? [{ name: "Admin Dashboard", path: "/admin-dashboard" }]
+    : role === "doctor"
+    ? [{ name: "Doctor Dashboard", path: "/doctor-dashboard" }]
+    : [{ name: "My Appointments", path: "/my-appointments" }]
+  : []),
     { name: "About", path: "/about" },
     { name: "Contact", path: "/contact" },
   ];
