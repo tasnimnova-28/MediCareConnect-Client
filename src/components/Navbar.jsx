@@ -17,6 +17,9 @@ const Navbar = () => {
   const navLinks = [
     { name: "Home", path: "/" },
     { name: "Find Doctors", path: "/doctors" },
+    ...(user
+      ? [{ name: "My Appointments", path: "/my-appointments" }]
+      : []),
     { name: "About", path: "/about" },
     { name: "Contact", path: "/contact" },
   ];

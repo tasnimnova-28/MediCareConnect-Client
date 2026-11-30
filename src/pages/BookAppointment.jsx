@@ -3,8 +3,11 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { User, Stethoscope } from "lucide-react";
 import { doctors } from "../data/doctors";
+import { useAuth } from "../contexts/AuthContext";
 
 function BookAppointment() {
+  const { user } = useAuth();
+
   const [searchParams] = useSearchParams();
   const doctorId = searchParams.get("doctorId");
 
@@ -35,6 +38,11 @@ function BookAppointment() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (!user) {
+      setMessage("Please log in before booking an appointment.");
+      return;
+    }
+
     const doctor = doctors.find(
       (item) => String(item.id) === formData.doctor
     );
@@ -48,12 +56,16 @@ function BookAppointment() {
     setMessage("");
 
     try {
+      // Get Firebase authentication token
+      const token = await user.getIdToken();
+
       const response = await fetch(
         "http://localhost:5001/api/appointments",
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             patientName: formData.patientName,
