@@ -8,10 +8,12 @@ function MyAppointments() {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [cancelError, setCancelError] = useState("");
+  const [cancelSuccess, setCancelSuccess] = useState("");
+  const [cancellingId, setCancellingId] = useState(null);
 
   useEffect(() => {
     const fetchAppointments = async () => {
-      // Wait until Firebase finishes checking the login session
       if (authLoading) return;
 
       if (!user) {
@@ -52,6 +54,54 @@ function MyAppointments() {
     fetchAppointments();
   }, [user, authLoading]);
 
+  // Cancel an appointment
+  const handleCancelAppointment = async (appointmentId) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to cancel this appointment?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setCancelError("");
+      setCancelSuccess("");
+      setCancellingId(appointmentId);
+
+      const token = await user.getIdToken();
+
+      const response = await fetch(
+        `http://localhost:5001/api/appointments/${appointmentId}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to cancel appointment.");
+      }
+
+      // Update the appointment status on the page
+      setAppointments((prevAppointments) =>
+        prevAppointments.map((appointment) =>
+          appointment._id === appointmentId
+            ? { ...appointment, status: "cancelled" }
+            : appointment
+        )
+      );
+
+      setCancelSuccess("Appointment cancelled successfully.");
+    } catch (err) {
+      setCancelError(err.message || "Something went wrong.");
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
   if (authLoading || loading) {
     return (
       <div className="min-h-screen flex justify-center items-center">
@@ -82,6 +132,19 @@ function MyAppointments() {
             Manage and keep track of your healthcare appointments.
           </p>
         </div>
+
+        {/* Cancellation messages */}
+        {cancelSuccess && (
+          <div className="alert alert-success mb-6">
+            <span>{cancelSuccess}</span>
+          </div>
+        )}
+
+        {cancelError && (
+          <div className="alert alert-error mb-6">
+            <span>{cancelError}</span>
+          </div>
+        )}
 
         {appointments.length === 0 ? (
           <div className="bg-base-100 rounded-2xl shadow-sm p-10 text-center">
@@ -155,6 +218,26 @@ function MyAppointments() {
                     </p>
                   </div>
                 </div>
+
+                {/* Cancel button for pending appointments */}
+                {appointment.status === "pending" && (
+                  <button
+                    className="btn btn-error btn-outline btn-sm mt-6"
+                    onClick={() =>
+                      handleCancelAppointment(appointment._id)
+                    }
+                    disabled={cancellingId === appointment._id}
+                  >
+                    {cancellingId === appointment._id ? (
+                      <>
+                        <span className="loading loading-spinner loading-xs"></span>
+                        Cancelling...
+                      </>
+                    ) : (
+                      "Cancel Appointment"
+                    )}
+                  </button>
+                )}
               </div>
             ))}
           </div>
