@@ -27,6 +27,11 @@ function BookAppointment() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
+  // Booked slot information
+  const [bookedTimes, setBookedTimes] = useState([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState("");
+
   // Fetch doctors from MongoDB
   useEffect(() => {
     const fetchDoctors = async () => {
@@ -61,7 +66,7 @@ function BookAppointment() {
       String(doctor.legacyId ?? doctor._id) === formData.doctor
   );
 
-  // Use doctor's own slots when available
+  // Default appointment slots
   const defaultTimeSlots = [
     "09:00 AM",
     "10:00 AM",
@@ -73,29 +78,92 @@ function BookAppointment() {
     "05:00 PM",
   ];
 
+  // Use doctor's own slots when available
   const timeSlots =
     selectedDoctor?.slots?.length > 0
       ? selectedDoctor.slots
       : defaultTimeSlots;
 
+  // Fetch booked slots whenever doctor or date changes
+  useEffect(() => {
+    if (!formData.doctor || !formData.date) {
+      setBookedTimes([]);
+      setAvailabilityLoading(false);
+      setAvailabilityError("");
+      return;
+    }
+
+    let isActive = true;
+
+    const fetchBookedSlots = async () => {
+      try {
+        setAvailabilityLoading(true);
+        setAvailabilityError("");
+        setBookedTimes([]);
+
+        const params = new URLSearchParams({
+          doctorId: formData.doctor,
+          date: formData.date,
+        });
+
+        const response = await fetch(
+          `http://localhost:5001/api/appointments/availability?${params}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Failed to check appointment availability."
+          );
+        }
+
+        if (isActive) {
+          setBookedTimes(data.bookedTimes || []);
+        }
+      } catch (error) {
+        if (isActive) {
+          setAvailabilityError(
+            error.message || "Unable to check available slots."
+          );
+        }
+      } finally {
+        if (isActive) {
+          setAvailabilityLoading(false);
+        }
+      }
+    };
+
+    fetchBookedSlots();
+
+    return () => {
+      isActive = false;
+    };
+  }, [formData.doctor, formData.date]);
+
   // Get today's date in local time
   const today = new Date();
+
   const localToday = [
     today.getFullYear(),
     String(today.getMonth() + 1).padStart(2, "0"),
     String(today.getDate()).padStart(2, "0"),
   ].join("-");
 
+  // Handle form changes
   const handleChange = (e) => {
     const { name, value } = e.target;
 
     setFormData((previousData) => ({
       ...previousData,
       [name]: value,
-      ...(name === "doctor" ? { time: "" } : {}),
+      ...(name === "doctor" || name === "date" ? { time: "" } : {}),
     }));
+
+    setMessage("");
   };
 
+  // Handle appointment booking
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -119,11 +187,20 @@ function BookAppointment() {
       return;
     }
 
+    if (availabilityLoading || availabilityError) {
+      setMessage("Please wait until appointment availability is checked.");
+      return;
+    }
+
+    if (bookedTimes.includes(formData.time)) {
+      setMessage("This time slot is already booked. Please choose another.");
+      return;
+    }
+
     setLoading(true);
     setMessage("");
 
     try {
-      // Get Firebase authentication token
       const token = await user.getIdToken();
 
       const selectedDoctorId =
@@ -171,6 +248,14 @@ function BookAppointment() {
       setMessage(
         error.message || "Something went wrong. Please try again."
       );
+
+      // Refresh availability after a booking error
+      if (error.message.includes("already booked")) {
+        setFormData((previousData) => ({
+          ...previousData,
+          time: "",
+        }));
+      }
     } finally {
       setLoading(false);
     }
@@ -322,27 +407,75 @@ function BookAppointment() {
                   Select Appointment Time
                 </label>
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {timeSlots.map((slot) => (
-                    <button
-                      key={slot}
-                      type="button"
-                      onClick={() =>
-                        setFormData((previousData) => ({
-                          ...previousData,
-                          time: slot,
-                        }))
-                      }
-                      className={`rounded-xl border px-3 py-3 text-sm font-medium transition ${
-                        formData.time === slot
-                          ? "border-blue-600 bg-blue-600 text-white"
-                          : "border-slate-200 bg-white text-slate-700 hover:border-blue-400"
-                      }`}
-                    >
-                      {slot}
-                    </button>
-                  ))}
-                </div>
+                {!formData.doctor || !formData.date ? (
+                  <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+                    Please select a doctor and date to see available time slots.
+                  </p>
+                ) : availabilityLoading ? (
+                  <p className="rounded-xl bg-blue-50 p-4 text-sm text-blue-700">
+                    Checking available time slots...
+                  </p>
+                ) : availabilityError ? (
+                  <p className="rounded-xl bg-red-50 p-4 text-sm text-red-600">
+                    {availabilityError}
+                  </p>
+                ) : (
+                  <>
+                    <div className="mb-3 flex flex-wrap gap-4 text-xs">
+                      <span className="flex items-center gap-2 text-green-700">
+                        <span className="h-3 w-3 rounded-full bg-green-500"></span>
+                        Available
+                      </span>
+
+                      <span className="flex items-center gap-2 text-red-600">
+                        <span className="h-3 w-3 rounded-full bg-red-400"></span>
+                        Booked
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {timeSlots.map((slot) => {
+                        const isBooked = bookedTimes.includes(slot);
+                        const isSelected = formData.time === slot;
+
+                        return (
+                          <button
+                            key={slot}
+                            type="button"
+                            disabled={isBooked}
+                            onClick={() => {
+                              setFormData((previousData) => ({
+                                ...previousData,
+                                time: slot,
+                              }));
+                            }}
+                            className={`rounded-xl border px-3 py-3 text-sm font-medium transition ${
+                              isBooked
+                                ? "cursor-not-allowed border-red-200 bg-red-50 text-red-400 line-through"
+                                : isSelected
+                                  ? "border-blue-600 bg-blue-600 text-white"
+                                  : "border-green-200 bg-green-50 text-green-700 hover:border-green-400"
+                            }`}
+                          >
+                            {slot}
+                            {isBooked && (
+                              <span className="mt-1 block text-xs no-underline">
+                                Booked
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {timeSlots.length > 0 &&
+                      bookedTimes.length >= timeSlots.length && (
+                        <p className="mt-3 text-sm text-red-500">
+                          All appointment slots are booked for this date.
+                        </p>
+                      )}
+                  </>
+                )}
               </div>
 
               {/* Reason */}
@@ -375,7 +508,10 @@ function BookAppointment() {
                 loading ||
                 doctorsLoading ||
                 !selectedDoctor ||
-                !selectedDoctor.available
+                !selectedDoctor.available ||
+                availabilityLoading ||
+                !!availabilityError ||
+                bookedTimes.includes(formData.time)
               }
               className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
             >
