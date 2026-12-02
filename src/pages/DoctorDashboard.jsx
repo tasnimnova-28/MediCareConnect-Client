@@ -11,6 +11,14 @@ function DoctorDashboard() {
   const [actionLoading, setActionLoading] = useState("");
   const [actionMessage, setActionMessage] = useState("");
 
+  // Schedule states
+  const [doctorSlots, setDoctorSlots] = useState([]);
+  const [scheduleLoading, setScheduleLoading] = useState(true);
+  const [scheduleError, setScheduleError] = useState("");
+  const [newSlot, setNewSlot] = useState("");
+  const [scheduleSaving, setScheduleSaving] = useState(false);
+  const [scheduleMessage, setScheduleMessage] = useState("");
+
   // Fetch doctor appointments
   useEffect(() => {
     const fetchDoctorAppointments = async () => {
@@ -55,6 +63,137 @@ function DoctorDashboard() {
 
     fetchDoctorAppointments();
   }, [user, role, authLoading]);
+
+  // Fetch the logged-in doctor's schedule
+  useEffect(() => {
+    const fetchDoctorSchedule = async () => {
+      if (authLoading) return;
+
+      if (!user || role !== "doctor") {
+        setScheduleLoading(false);
+        return;
+      }
+
+      try {
+        setScheduleLoading(true);
+        setScheduleError("");
+
+        const tokenResult = await user.getIdTokenResult();
+        const doctorId = tokenResult.claims.doctorId;
+
+        if (!doctorId) {
+          throw new Error("Doctor ID not found in your account.");
+        }
+
+        const response = await fetch(
+          `http://localhost:5001/api/doctors/${doctorId}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to load schedule.");
+        }
+
+        setDoctorSlots(data.slots || []);
+      } catch (err) {
+        setScheduleError(err.message || "Unable to load schedule.");
+      } finally {
+        setScheduleLoading(false);
+      }
+    };
+
+    fetchDoctorSchedule();
+  }, [user, role, authLoading]);
+
+  // Add a new time slot
+  const handleAddSlot = () => {
+    if (!newSlot) {
+      setScheduleMessage("Please select a time first.");
+      return;
+    }
+
+    // Convert 24-hour time into 12-hour format
+    const [hours, minutes] = newSlot.split(":");
+    const hour = Number(hours);
+    const period = hour >= 12 ? "PM" : "AM";
+    const displayHour = hour % 12 || 12;
+
+    const formattedSlot = `${String(displayHour).padStart(2, "0")}:${minutes} ${period}`;
+
+    if (doctorSlots.includes(formattedSlot)) {
+      setScheduleMessage("This time slot already exists.");
+      return;
+    }
+
+    setDoctorSlots((previousSlots) =>
+      [...previousSlots, formattedSlot].sort((a, b) => {
+        const convertToMinutes = (time) => {
+          const [clock, period] = time.split(" ");
+          let [h, m] = clock.split(":").map(Number);
+
+          if (period === "PM" && h !== 12) h += 12;
+          if (period === "AM" && h === 12) h = 0;
+
+          return h * 60 + m;
+        };
+
+        return convertToMinutes(a) - convertToMinutes(b);
+      })
+    );
+
+    setNewSlot("");
+    setScheduleMessage("");
+  };
+
+  // Remove a time slot
+  const handleRemoveSlot = (slotToRemove) => {
+    setDoctorSlots((previousSlots) =>
+      previousSlots.filter((slot) => slot !== slotToRemove)
+    );
+
+    setScheduleMessage("");
+  };
+
+  // Save schedule to MongoDB
+  const handleSaveSchedule = async () => {
+    try {
+      setScheduleSaving(true);
+      setScheduleMessage("");
+      setScheduleError("");
+
+      const token = await user.getIdToken();
+
+      const response = await fetch(
+        "http://localhost:5001/api/doctors/my/schedule",
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            slots: doctorSlots,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to update schedule."
+        );
+      }
+
+      setDoctorSlots(data.doctor.slots || []);
+      setScheduleMessage("Your schedule has been saved successfully!");
+    } catch (err) {
+      setScheduleError(err.message || "Unable to save schedule.");
+    } finally {
+      setScheduleSaving(false);
+    }
+  };
 
   // Confirm appointment
   const handleConfirm = async (appointmentId) => {
@@ -275,6 +414,106 @@ function DoctorDashboard() {
           ))}
         </div>
 
+        {/* Manage Schedule */}
+        <div className="bg-base-100 rounded-2xl shadow-sm border border-base-300 p-6 mb-10">
+          <div className="mb-5">
+            <h2 className="text-2xl font-bold">
+              Manage Schedule
+            </h2>
+
+            <p className="text-base-content/60 mt-1">
+              Add or remove your available appointment time slots.
+            </p>
+          </div>
+
+          {scheduleLoading ? (
+            <p className="text-base-content/60">
+              Loading your schedule...
+            </p>
+          ) : (
+            <>
+              {/* Add Slot */}
+              <div className="flex flex-col sm:flex-row gap-3 mb-6">
+                <input
+                  type="time"
+                  value={newSlot}
+                  onChange={(e) => setNewSlot(e.target.value)}
+                  className="input input-bordered w-full sm:max-w-xs"
+                />
+
+                <button
+                  type="button"
+                  onClick={handleAddSlot}
+                  className="btn btn-primary"
+                >
+                  Add Time Slot
+                </button>
+              </div>
+
+              {/* Existing Slots */}
+              <h3 className="font-semibold mb-3">
+                Your Available Time Slots
+              </h3>
+
+              {doctorSlots.length === 0 ? (
+                <p className="text-sm text-base-content/60 mb-5">
+                  No time slots added yet. Add your available times above.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-3 mb-6">
+                  {doctorSlots.map((slot) => (
+                    <div
+                      key={slot}
+                      className="flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-4 py-2 text-green-800"
+                    >
+                      <span className="font-medium">
+                        {slot}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSlot(slot)}
+                        className="font-bold text-red-500 hover:text-red-700"
+                        title={`Remove ${slot}`}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {scheduleMessage && (
+                <div className="alert alert-info mb-4">
+                  <span>{scheduleMessage}</span>
+                </div>
+              )}
+
+              {scheduleError && (
+                <div className="alert alert-error mb-4">
+                  <span>{scheduleError}</span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={handleSaveSchedule}
+                disabled={scheduleSaving || scheduleLoading}
+                className="btn btn-success"
+              >
+                {scheduleSaving ? (
+                  <>
+                    <span className="loading loading-spinner loading-xs"></span>
+                    Saving...
+                  </>
+                ) : (
+                  "Save Schedule"
+                )}
+              </button>
+            </>
+          )}
+        </div>
+
         {/* Appointment List */}
         <div className="mb-6">
           <h2 className="text-2xl font-bold">
@@ -415,7 +654,6 @@ function DoctorDashboard() {
                     )}
                   </button>
                 )}
-
               </div>
             ))}
           </div>
