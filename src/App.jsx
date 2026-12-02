@@ -10,6 +10,7 @@ import Login from "./pages/Login";
 import MyAppointments from "./pages/MyAppointments";
 import DoctorDashboard from "./pages/DoctorDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
+import ManageDoctors from "./pages/ManageDoctors";
 import { AuthProvider } from "./contexts/AuthContext";
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
           <Route path="/my-appointments" element={<MyAppointments />} />
           <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
           <Route path="/admin-dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/doctors" element={<ManageDoctors />} />
         </Routes>
       </MainLayout>
     </AuthProvider>

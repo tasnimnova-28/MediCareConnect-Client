@@ -1,4 +1,5 @@
 
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -11,99 +12,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-const doctors = [
-  {
-    id: 1,
-    name: "Dr. Sarah Ahmed",
-    specialty: "Cardiology",
-    degree: "MBBS, MD (Cardiology)",
-    experience: 12,
-    fee: 1200,
-    rating: 4.9,
-    reviews: 128,
-    location: "Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=700&q=85",
-    about:
-      "Dr. Sarah Ahmed is an experienced cardiologist dedicated to providing compassionate and personalized heart care. She focuses on helping patients understand their heart health and providing appropriate treatment.",
-  },
-  {
-    id: 2,
-    name: "Dr. Arif Rahman",
-    specialty: "Neurology",
-    degree: "MBBS, FCPS (Neurology)",
-    experience: 10,
-    fee: 1000,
-    rating: 4.8,
-    reviews: 96,
-    location: "Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=700&q=85",
-    about:
-      "Dr. Arif Rahman provides neurological consultation and patient-focused care. He is committed to helping patients manage neurological conditions through careful assessment and treatment.",
-  },
-  {
-    id: 3,
-    name: "Dr. Nusrat Jahan",
-    specialty: "Pediatrics",
-    degree: "MBBS, DCH, FCPS",
-    experience: 8,
-    fee: 800,
-    rating: 4.9,
-    reviews: 154,
-    location: "Barishal",
-    image:
-      "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=700&q=85",
-    about:
-      "Dr. Nusrat Jahan cares for infants, children, and young patients. Her approach focuses on making children and their families feel comfortable during consultations.",
-  },
-  {
-    id: 4,
-    name: "Dr. Mahmud Hasan",
-    specialty: "Orthopedics",
-    degree: "MBBS, MS (Orthopedics)",
-    experience: 15,
-    fee: 1500,
-    rating: 4.7,
-    reviews: 112,
-    location: "Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=700&q=85",
-    about:
-      "Dr. Mahmud Hasan specializes in orthopedic consultation focused on bones, joints, and mobility. He helps patients understand their orthopedic concerns and available treatment options.",
-  },
-  {
-    id: 5,
-    name: "Dr. Farzana Islam",
-    specialty: "Dermatology",
-    degree: "MBBS, FCPS (Dermatology)",
-    experience: 7,
-    fee: 900,
-    rating: 4.8,
-    reviews: 87,
-    location: "Chattogram",
-    image:
-      "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=700&q=85",
-    about:
-      "Dr. Farzana Islam provides consultations for skin-related concerns. She emphasizes personalized care and helping patients understand their skin health.",
-  },
-  {
-    id: 6,
-    name: "Dr. Tanvir Hossain",
-    specialty: "Medicine",
-    degree: "MBBS, FCPS (Medicine)",
-    experience: 11,
-    fee: 1000,
-    rating: 4.6,
-    reviews: 103,
-    location: "Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1622902046580-2b47f47f5471?auto=format&fit=crop&w=700&q=85",
-    about:
-      "Dr. Tanvir Hossain provides general medical consultations and assessment for common health concerns, with a focus on patient communication and care.",
-  },
-];
-
 const appointmentSlots = [
   "09:00 AM",
   "10:00 AM",
@@ -113,18 +21,62 @@ const appointmentSlots = [
   "06:00 PM",
 ];
 
+const fallbackImage =
+  "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=700&q=85";
+
 export default function DoctorProfile() {
   const { id } = useParams();
 
-  const doctor = doctors.find((item) => item.id === Number(id));
+  const [doctor, setDoctor] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  if (!doctor) {
+  // Fetch doctor details from MongoDB
+  useEffect(() => {
+    const fetchDoctor = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        setDoctor(null);
+
+        const response = await fetch(
+          `http://localhost:5001/api/doctors/${id}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Doctor not found.");
+        }
+
+        setDoctor(data.doctor || data);
+      } catch (err) {
+        setError(err.message || "Failed to load doctor profile.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDoctor();
+  }, [id]);
+
+  // Loading state
+  if (loading) {
+    return (
+      <p className="py-20 text-center text-slate-500">
+        Loading doctor profile...
+      </p>
+    );
+  }
+
+  // Doctor not found or API error
+  if (error || !doctor) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center bg-slate-50 px-5 text-center">
         <Stethoscope size={50} className="text-blue-400" />
 
         <h1 className="mt-5 text-2xl font-bold text-slate-800">
-          Doctor not found
+          {error || "Doctor not found"}
         </h1>
 
         <p className="mt-2 text-slate-500">
@@ -140,6 +92,9 @@ export default function DoctorProfile() {
       </div>
     );
   }
+
+  const doctorId = doctor.legacyId ?? doctor._id;
+  const slots = doctor.slots?.length ? doctor.slots : appointmentSlots;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
@@ -163,11 +118,10 @@ export default function DoctorProfile() {
             <div className="-mt-20 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
                 <img
-                  src={doctor.image}
+                  src={doctor.image || fallbackImage}
                   alt={doctor.name}
                   onError={(e) => {
-                    e.currentTarget.src =
-                      "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=700&q=85";
+                    e.currentTarget.src = fallbackImage;
                   }}
                   className="h-36 w-36 rounded-2xl border-4 border-white bg-blue-50 object-cover object-top shadow-md"
                 />
@@ -175,7 +129,7 @@ export default function DoctorProfile() {
                 <div className="pb-2">
                   <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700">
                     <ShieldCheck size={15} />
-                    Demo Doctor Profile
+                    {doctor.available ? "Available Doctor" : "Currently Unavailable"}
                   </div>
 
                   <h1 className="mt-3 text-3xl font-bold text-slate-900">
@@ -188,13 +142,15 @@ export default function DoctorProfile() {
 
                   <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
                     <MapPin size={16} />
-                    {doctor.location}
+                    {doctor.location || "Location not specified"}
                   </p>
                 </div>
               </div>
 
               <div className="rounded-2xl bg-blue-50 p-5 sm:min-w-52">
-                <p className="text-sm text-slate-500">Consultation Fee</p>
+                <p className="text-sm text-slate-500">
+                  Consultation Fee
+                </p>
                 <p className="mt-1 text-3xl font-bold text-slate-900">
                   ৳{doctor.fee}
                 </p>
@@ -213,33 +169,41 @@ export default function DoctorProfile() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <Star size={20} className="text-amber-500" fill="currentColor" />
             <p className="mt-3 text-2xl font-bold text-slate-900">
-              {doctor.rating}/5
+              {doctor.rating ?? 0}/5
             </p>
-            <p className="mt-1 text-sm text-slate-500">Patient rating</p>
+            <p className="mt-1 text-sm text-slate-500">
+              Patient rating
+            </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <Clock size={20} className="text-blue-500" />
             <p className="mt-3 text-2xl font-bold text-slate-900">
-              {doctor.experience} years
+              {doctor.experience ?? 0} years
             </p>
-            <p className="mt-1 text-sm text-slate-500">Experience</p>
+            <p className="mt-1 text-sm text-slate-500">
+              Experience
+            </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <Stethoscope size={20} className="text-emerald-500" />
             <p className="mt-3 text-2xl font-bold text-slate-900">
-              {doctor.reviews}
+              {doctor.reviews ?? 0}
             </p>
-            <p className="mt-1 text-sm text-slate-500">Patient reviews</p>
+            <p className="mt-1 text-sm text-slate-500">
+              Patient reviews
+            </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <MapPin size={20} className="text-violet-500" />
             <p className="mt-3 text-2xl font-bold text-slate-900">
-              {doctor.location}
+              {doctor.location || "Not specified"}
             </p>
-            <p className="mt-1 text-sm text-slate-500">Location</p>
+            <p className="mt-1 text-sm text-slate-500">
+              Location
+            </p>
           </div>
         </div>
       </section>
@@ -253,7 +217,9 @@ export default function DoctorProfile() {
               About the Doctor
             </h2>
 
-            <p className="mt-4 leading-8 text-slate-600">{doctor.about}</p>
+            <p className="mt-4 leading-8 text-slate-600">
+              {doctor.about || "No information available."}
+            </p>
 
             <div className="mt-6 flex items-start gap-4 rounded-xl bg-slate-50 p-4">
               <GraduationCap className="mt-1 text-blue-500" size={22} />
@@ -263,7 +229,7 @@ export default function DoctorProfile() {
                   Qualifications
                 </h3>
                 <p className="mt-1 text-sm leading-6 text-slate-600">
-                  {doctor.degree}
+                  {doctor.qualifications || doctor.degree || "Not specified"}
                 </p>
               </div>
             </div>
@@ -272,7 +238,9 @@ export default function DoctorProfile() {
               <Stethoscope className="mt-1 text-blue-500" size={22} />
 
               <div>
-                <h3 className="font-semibold text-slate-800">Specialty</h3>
+                <h3 className="font-semibold text-slate-800">
+                  Specialty
+                </h3>
                 <p className="mt-1 text-sm text-slate-600">
                   {doctor.specialty}
                 </p>
@@ -291,12 +259,11 @@ export default function DoctorProfile() {
             </div>
 
             <p className="mt-3 text-sm text-slate-500">
-              Demo availability. Actual appointment scheduling will be connected
-              later.
+              Available time slots for this doctor.
             </p>
 
             <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {appointmentSlots.map((slot) => (
+              {slots.map((slot) => (
                 <div
                   key={slot}
                   className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-center text-sm font-medium text-blue-700"
@@ -331,7 +298,9 @@ export default function DoctorProfile() {
               </div>
 
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <span className="text-sm text-slate-500">Specialty</span>
+                <span className="text-sm text-slate-500">
+                  Specialty
+                </span>
 
                 <span className="text-sm font-medium text-slate-800">
                   {doctor.specialty}
@@ -339,25 +308,29 @@ export default function DoctorProfile() {
               </div>
 
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <span className="text-sm text-slate-500">Location</span>
+                <span className="text-sm text-slate-500">
+                  Location
+                </span>
 
                 <span className="text-sm font-medium text-slate-800">
-                  {doctor.location}
+                  {doctor.location || "Not specified"}
                 </span>
               </div>
             </div>
 
-            
-<Link
-  to={`/book-appointment?doctorId=${doctor.id}`}
-  className="mt-6 block w-full rounded-xl bg-blue-600 px-5 py-3.5 text-center font-semibold text-white transition hover:bg-blue-700"
->
-  Book Appointment
-</Link>
-
+            <Link
+              to={`/book-appointment?doctorId=${doctorId}`}
+              className={`mt-6 block w-full rounded-xl px-5 py-3.5 text-center font-semibold text-white transition ${
+                doctor.available
+                  ? "bg-blue-600 hover:bg-blue-700"
+                  : "pointer-events-none bg-gray-400"
+              }`}
+            >
+              {doctor.available ? "Book Appointment" : "Currently Unavailable"}
+            </Link>
 
             <p className="mt-4 text-center text-xs leading-5 text-slate-400">
-              Appointment booking is currently in demo mode.
+              Appointment booking is subject to availability.
             </p>
           </div>
         </aside>

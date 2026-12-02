@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import {
   Search,
@@ -10,15 +10,15 @@ import {
   Stethoscope,
 } from "lucide-react";
 
-import { doctors, specialtyOptions } from "../data/doctors";
-
 // Broken images use a working image as a fallback.
 const fallbackImage =
   "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=500&q=80";
 
 // Doctor image with automatic fallback
 function DoctorImage({ doctor }) {
-  const [imageSrc, setImageSrc] = useState(doctor.image);
+  const [imageSrc, setImageSrc] = useState(
+    doctor.image || fallbackImage
+  );
   const [fallbackFailed, setFallbackFailed] = useState(false);
 
   return (
@@ -43,8 +43,14 @@ function DoctorImage({ doctor }) {
         </div>
       )}
 
-      <span className="absolute left-4 top-4 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-        Available
+      <span
+        className={`absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-semibold ${
+          doctor.available
+            ? "bg-emerald-100 text-emerald-700"
+            : "bg-red-100 text-red-700"
+        }`}
+      >
+        {doctor.available ? "Available" : "Unavailable"}
       </span>
     </div>
   );
@@ -56,10 +62,53 @@ export default function Doctors() {
   const initialSearch = searchParams.get("search") || "";
   const initialSpecialty = searchParams.get("specialty") || "";
 
+  const [doctors, setDoctors] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   const [searchText, setSearchText] = useState(initialSearch);
   const [specialty, setSpecialty] = useState(initialSpecialty);
   const [sortBy, setSortBy] = useState("default");
 
+  // Fetch doctors from MongoDB through the backend API
+  useEffect(() => {
+    const fetchDoctors = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await fetch(
+          "http://localhost:5001/api/doctors"
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Failed to load doctors."
+          );
+        }
+
+        setDoctors(Array.isArray(data) ? data : data.doctors || []);
+      } catch (err) {
+        setError(err.message || "Something went wrong.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDoctors();
+  }, []);
+
+  // Create specialty options from the doctors in the database
+  const specialtyOptions = [
+    "All Specialties",
+    ...new Set(
+      doctors.map((doctor) => doctor.specialty).filter(Boolean)
+    ),
+  ];
+
+  // Filter and sort doctors
   const filteredDoctors = doctors
     .filter((doctor) => {
       const matchesSearch =
@@ -201,75 +250,99 @@ export default function Doctors() {
           </div>
         </div>
 
+        {/* Loading */}
+        {loading && (
+          <p className="py-12 text-center text-slate-500">
+            Loading doctors...
+          </p>
+        )}
+
+        {/* Error */}
+        {!loading && error && (
+          <p className="py-12 text-center text-red-500">
+            {error}
+          </p>
+        )}
+
         {/* Doctor Cards */}
-        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredDoctors.map((doctor) => (
-            <div
-              key={doctor.id}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-            >
-              {/* Doctor Image */}
-              <DoctorImage doctor={doctor} />
+        {!loading && !error && (
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredDoctors.map((doctor) => {
+              const doctorRouteId = doctor.legacyId ?? doctor._id;
 
-              {/* Doctor Information */}
-              <div className="p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-800">
-                      {doctor.name}
-                    </h3>
-                    <p className="mt-1 text-sm font-medium text-blue-600">
-                      {doctor.specialty}
+              return (
+                <div
+                  key={doctor._id}
+                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                >
+                  {/* Doctor Image */}
+                  <DoctorImage doctor={doctor} />
+
+                  {/* Doctor Information */}
+                  <div className="p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="text-lg font-bold text-slate-800">
+                          {doctor.name}
+                        </h3>
+                        <p className="mt-1 text-sm font-medium text-blue-600">
+                          {doctor.specialty}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-sm font-semibold text-amber-600">
+                        <Star size={15} fill="currentColor" />
+                        {doctor.rating ?? 0}
+                      </div>
+                    </div>
+
+                    <p className="mt-3 text-sm text-slate-500">
+                      {doctor.degree}
                     </p>
-                  </div>
 
-                  <div className="flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-sm font-semibold text-amber-600">
-                    <Star size={15} fill="currentColor" />
-                    {doctor.rating}
+                    <div className="mt-4 space-y-2 text-sm text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <Clock size={16} className="text-blue-500" />
+                        {doctor.experience} years experience
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <MapPin size={16} className="text-blue-500" />
+                        {doctor.location}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Star size={16} className="text-amber-500" />
+                        {doctor.reviews ?? 0} patient reviews
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+                      <div>
+                        <p className="text-xs text-slate-500">
+                          Consultation Fee
+                        </p>
+                        <p className="text-xl font-bold text-slate-800">
+                          ৳{doctor.fee}
+                        </p>
+                      </div>
+
+                      <Link
+                        to={`/doctors/${doctorRouteId}`}
+                        className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                      >
+                        View Profile
+                      </Link>
+                    </div>
                   </div>
                 </div>
-
-                <p className="mt-3 text-sm text-slate-500">{doctor.degree}</p>
-
-                <div className="mt-4 space-y-2 text-sm text-slate-600">
-                  <div className="flex items-center gap-2">
-                    <Clock size={16} className="text-blue-500" />
-                    {doctor.experience} years experience
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <MapPin size={16} className="text-blue-500" />
-                    {doctor.location}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <Star size={16} className="text-amber-500" />
-                    {doctor.reviews} patient reviews
-                  </div>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                  <div>
-                    <p className="text-xs text-slate-500">Consultation Fee</p>
-                    <p className="text-xl font-bold text-slate-800">
-                      ৳{doctor.fee}
-                    </p>
-                  </div>
-
-                  <Link
-  to={`/doctors/${doctor.id}`}
-  className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
->
-  View Profile
-</Link>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* No Results */}
-        {filteredDoctors.length === 0 && (
+        {!loading && !error && filteredDoctors.length === 0 && (
           <div className="mt-10 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-50 text-blue-500">
               <Search size={28} />

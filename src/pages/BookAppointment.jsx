@@ -1,8 +1,7 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { User, Stethoscope } from "lucide-react";
-import { doctors } from "../data/doctors";
 import { useAuth } from "../contexts/AuthContext";
 
 function BookAppointment() {
@@ -11,15 +10,15 @@ function BookAppointment() {
   const [searchParams] = useSearchParams();
   const doctorId = searchParams.get("doctorId");
 
-  const selectedDoctor = doctors.find(
-    (doctor) => String(doctor.id) === doctorId
-  );
+  const [doctors, setDoctors] = useState([]);
+  const [doctorsLoading, setDoctorsLoading] = useState(true);
+  const [doctorsError, setDoctorsError] = useState("");
 
   const [formData, setFormData] = useState({
     patientName: "",
     patientEmail: "",
     patientPhone: "",
-    doctor: selectedDoctor ? String(selectedDoctor.id) : "",
+    doctor: doctorId || "",
     date: "",
     time: "",
     reason: "",
@@ -28,11 +27,73 @@ function BookAppointment() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
+  // Fetch doctors from MongoDB
+  useEffect(() => {
+    const fetchDoctors = async () => {
+      try {
+        setDoctorsLoading(true);
+        setDoctorsError("");
+
+        const response = await fetch(
+          "http://localhost:5001/api/doctors"
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to load doctors.");
+        }
+
+        setDoctors(Array.isArray(data) ? data : data.doctors || []);
+      } catch (error) {
+        setDoctorsError(error.message || "Unable to load doctors.");
+      } finally {
+        setDoctorsLoading(false);
+      }
+    };
+
+    fetchDoctors();
+  }, []);
+
+  // Find the selected doctor
+  const selectedDoctor = doctors.find(
+    (doctor) =>
+      String(doctor.legacyId ?? doctor._id) === formData.doctor
+  );
+
+  // Use doctor's own slots when available
+  const defaultTimeSlots = [
+    "09:00 AM",
+    "10:00 AM",
+    "11:00 AM",
+    "12:00 PM",
+    "02:00 PM",
+    "03:00 PM",
+    "04:00 PM",
+    "05:00 PM",
+  ];
+
+  const timeSlots =
+    selectedDoctor?.slots?.length > 0
+      ? selectedDoctor.slots
+      : defaultTimeSlots;
+
+  // Get today's date in local time
+  const today = new Date();
+  const localToday = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
+
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+
+    setFormData((previousData) => ({
+      ...previousData,
+      [name]: value,
+      ...(name === "doctor" ? { time: "" } : {}),
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -43,12 +104,18 @@ function BookAppointment() {
       return;
     }
 
-    const doctor = doctors.find(
-      (item) => String(item.id) === formData.doctor
-    );
-
-    if (!doctor) {
+    if (!selectedDoctor) {
       setMessage("Please select a valid doctor.");
+      return;
+    }
+
+    if (!selectedDoctor.available) {
+      setMessage("This doctor is currently unavailable.");
+      return;
+    }
+
+    if (!formData.time) {
+      setMessage("Please select an appointment time.");
       return;
     }
 
@@ -58,6 +125,9 @@ function BookAppointment() {
     try {
       // Get Firebase authentication token
       const token = await user.getIdToken();
+
+      const selectedDoctorId =
+        selectedDoctor.legacyId ?? selectedDoctor._id;
 
       const response = await fetch(
         "http://localhost:5001/api/appointments",
@@ -71,8 +141,8 @@ function BookAppointment() {
             patientName: formData.patientName,
             patientEmail: formData.patientEmail,
             patientPhone: formData.patientPhone,
-            doctorId: String(doctor.id),
-            doctorName: doctor.name,
+            doctorId: String(selectedDoctorId),
+            doctorName: selectedDoctor.name,
             date: formData.date,
             time: formData.time,
             reason: formData.reason,
@@ -98,22 +168,13 @@ function BookAppointment() {
         reason: "",
       });
     } catch (error) {
-      setMessage(error.message || "Something went wrong. Please try again.");
+      setMessage(
+        error.message || "Something went wrong. Please try again."
+      );
     } finally {
       setLoading(false);
     }
   };
-
-  const timeSlots = [
-    "09:00 AM",
-    "10:00 AM",
-    "11:00 AM",
-    "12:00 PM",
-    "02:00 PM",
-    "03:00 PM",
-    "04:00 PM",
-    "05:00 PM",
-  ];
 
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-12">
@@ -146,6 +207,7 @@ function BookAppointment() {
                   <label className="mb-1 block text-sm font-medium text-slate-700">
                     Full Name
                   </label>
+
                   <input
                     type="text"
                     name="patientName"
@@ -161,6 +223,7 @@ function BookAppointment() {
                   <label className="mb-1 block text-sm font-medium text-slate-700">
                     Email Address
                   </label>
+
                   <input
                     type="email"
                     name="patientEmail"
@@ -176,6 +239,7 @@ function BookAppointment() {
                   <label className="mb-1 block text-sm font-medium text-slate-700">
                     Phone Number
                   </label>
+
                   <input
                     type="tel"
                     name="patientPhone"
@@ -208,27 +272,44 @@ function BookAppointment() {
                     onChange={handleChange}
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-blue-500"
                     required
+                    disabled={doctorsLoading || !!doctorsError}
                   >
-                    <option value="">Choose a doctor</option>
+                    <option value="">
+                      {doctorsLoading
+                        ? "Loading doctors..."
+                        : "Choose a doctor"}
+                    </option>
 
-                    {doctors.map((doctor) => (
-                      <option key={doctor.id} value={String(doctor.id)}>
-                        {doctor.name} - {doctor.specialty}
-                      </option>
-                    ))}
+                    {doctors
+                      .filter((doctor) => doctor.available)
+                      .map((doctor) => (
+                        <option
+                          key={doctor._id}
+                          value={String(doctor.legacyId ?? doctor._id)}
+                        >
+                          {doctor.name} - {doctor.specialty}
+                        </option>
+                      ))}
                   </select>
+
+                  {doctorsError && (
+                    <p className="mt-2 text-sm text-red-500">
+                      {doctorsError}
+                    </p>
+                  )}
                 </div>
 
                 <div>
                   <label className="mb-1 block text-sm font-medium text-slate-700">
                     Appointment Date
                   </label>
+
                   <input
                     type="date"
                     name="date"
                     value={formData.date}
                     onChange={handleChange}
-                    min={new Date().toISOString().split("T")[0]}
+                    min={localToday}
                     className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
                     required
                   />
@@ -247,7 +328,10 @@ function BookAppointment() {
                       key={slot}
                       type="button"
                       onClick={() =>
-                        setFormData({ ...formData, time: slot })
+                        setFormData((previousData) => ({
+                          ...previousData,
+                          time: slot,
+                        }))
                       }
                       className={`rounded-xl border px-3 py-3 text-sm font-medium transition ${
                         formData.time === slot
@@ -286,7 +370,13 @@ function BookAppointment() {
 
             <button
               type="submit"
-              disabled={!formData.time || loading}
+              disabled={
+                !formData.time ||
+                loading ||
+                doctorsLoading ||
+                !selectedDoctor ||
+                !selectedDoctor.available
+              }
               className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
             >
               {loading ? "Booking..." : "Confirm Appointment"}

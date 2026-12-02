@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
+import { Link } from "react-router-dom";
 
 function AdminDashboard() {
   const { user, role, getAdminToken } = useAuth();
@@ -208,6 +209,14 @@ function AdminDashboard() {
       <p className="text-gray-500 mb-8">
         Welcome, {user?.displayName || user?.email}
       </p>
+      <div className="mb-8">
+  <Link
+    to="/admin/doctors"
+    className="btn btn-primary rounded-lg"
+  >
+    Manage Doctors
+  </Link>
+</div>
 
       {/* Appointment Overview */}
       <h2 className="text-xl font-semibold mb-4">
